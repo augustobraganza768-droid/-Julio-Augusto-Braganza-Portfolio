@@ -21,7 +21,7 @@
  const loadScript=()=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=resolve;script.onerror=reject;document.head.append(script)});
  async function init(){if(started)return;started=true;say('loading');
   try{const r=await fetch('/api/contact-config',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const cfg=await r.json();if(!cfg.siteKey)throw Error();await loadScript();
-   widget=window.turnstile.render(challenge,{sitekey:cfg.siteKey,theme:'dark',size:challenge.clientWidth<300?'compact':'flexible',action:'contact',callback:v=>{token=v;state();if(!['accepted','sending','provider','limit'].includes(current))say('ready')},'expired-callback':()=>{token='';state();if(!busy&&current!=='accepted')say('verify')},'error-callback':()=>{token='';state();if(!busy)say('unavailable')}});say('verify');
+   widget=window.turnstile.render(challenge,{sitekey:cfg.siteKey,theme:'dark',size:challenge.clientWidth<300?'compact':'flexible',action:'contact',callback:v=>{token=v;state();if(['loading','verify','ready'].includes(current))say('ready')},'expired-callback':()=>{token='';state();if(!busy&&['loading','verify','ready'].includes(current))say('verify')},'error-callback':()=>{token='';state();if(!busy&&['loading','verify','ready'].includes(current))say('unavailable')}});say('verify');
   }catch{say('unavailable')}
  }
  if('IntersectionObserver'in window){const ob=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){ob.disconnect();init()}},{rootMargin:'200px'});ob.observe(form)}else init();
