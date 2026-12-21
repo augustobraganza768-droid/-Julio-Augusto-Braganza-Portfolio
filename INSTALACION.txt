@@ -1,0 +1,4 @@
+Extraer en carpeta nueva. Abrir en VS Code.
+node --test tests/contact.test.mjs
+node scripts/build.mjs
+Abrir index.html con Live Server. Ver README.md para publicar y configurar contacto.
