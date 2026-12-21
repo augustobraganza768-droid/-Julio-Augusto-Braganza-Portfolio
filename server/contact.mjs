@@ -22,7 +22,23 @@ export async function handleContact(request,env,fetcher=fetch){
  if(website!==''||typeof name!=='string'||typeof message!=='string'||!emailOK(email)||typeof service!=='string'||!Object.hasOwn(services,service)||typeof token!=='string'||token.length<1||token.length>2048||name.trim().length<2||name.length>100||message.trim().length<10||message.length>3000||/[\u0000-\u001f\u007f]/.test(name)||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message))return json(400,'invalid');
  try{
   console.info('[CONTACT] Starting Turnstile verification'); const verify=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({secret:env.TURNSTILE_SECRET_KEY,response:token}),signal:AbortSignal.timeout(8000)});
-  console.info('[CONTACT] Turnstile HTTP status',verify.status);if(!verify.ok)return json(503,'unavailable');
+  console.info('[CONTACT] Turnstile HTTP status',verify.status);if(!verify.ok){
+ const detail=await verify.json().catch(()=>({}));
+ const allowed=[
+  'missing-input-secret',
+  'invalid-input-secret',
+  'missing-input-response',
+  'invalid-input-response',
+  'bad-request',
+  'timeout-or-duplicate',
+  'internal-error'
+ ];
+ const codes=Array.isArray(detail['error-codes'])
+  ? detail['error-codes'].filter(c=>allowed.includes(c))
+  : [];
+ console.error('[CONTACT] Turnstile error codes',codes);
+ return json(503,'unavailable');
+}
   const result=await verify.json();
   if(result.success!==true||result.hostname!==url.hostname||result.action!=='contact')return json(403,'challenge');
   // Fixed recipient and subject; sender is verified by Brevo. No open mail relay.
@@ -33,4 +49,5 @@ export async function handleContact(request,env,fetcher=fetch){
   return json(200,'accepted');
  }catch(error){console.error('[CONTACT] Exception type',error?.name);return json(503,'unavailable')}
 }
+
 
